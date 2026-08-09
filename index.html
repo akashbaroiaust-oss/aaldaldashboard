@@ -1,0 +1,1121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dekko Legacy Group — Section KPI Control Panel</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --navy:#0B2136;
+    --navy-2:#123152;
+    --navy-3:#193E66;
+    --ink:#10151C;
+    --steel:#57667A;
+    --steel-soft:#8B95A5;
+    --gold:#C29B4E;
+    --gold-2:#DDB768;
+    --gold-soft:#F6EEDD;
+    --paper:#F0F2F6;
+    --card:#FFFFFF;
+    --line:#E4E8EF;
+    --line-soft:#EDF0F5;
+    --green:#1B7A4A;   --green-bg:#E5F4EB;
+    --amber:#966114;   --amber-bg:#FBF0DA;
+    --red:#B32A26;     --red-bg:#FBE8E7;
+    --gray-bg:#EEF1F5;
+    --radius-sm:8px;
+    --radius:12px;
+    --radius-lg:16px;
+    --shadow-xs:0 1px 2px rgba(16,22,40,.05);
+    --shadow-sm:0 2px 8px rgba(16,22,40,.06);
+    --shadow-md:0 8px 24px rgba(16,22,40,.10);
+    --shadow-lg:0 20px 48px rgba(16,22,40,.16);
+    --ease:cubic-bezier(.4,0,.2,1);
+    --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: "SFMono-Regular", Consolas, "Roboto Mono", Menlo, "Liberation Mono", monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:var(--font-ui);
+    background:var(--paper);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    font-feature-settings:"cv02","cv03","cv04","cv11";
+  }
+  a{color:inherit;}
+  button{font-family:inherit;cursor:pointer;}
+  svg{display:block;}
+  .icon{width:15px;height:15px;flex:0 0 15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+  .icon-lg{width:30px;height:30px;flex:0 0 30px;stroke-width:1.4;}
+
+  /* ---------- App shell ---------- */
+  #app{display:flex;min-height:100vh;}
+
+  /* ---------- Sidebar ---------- */
+  #sidebar{
+    width:250px;flex:0 0 250px;
+    background:linear-gradient(190deg, var(--navy-3) 0%, var(--navy) 55%);
+    color:#fff;
+    display:flex;flex-direction:column;
+    position:sticky;top:0;height:100vh;overflow-y:auto;
+    box-shadow:2px 0 0 rgba(0,0,0,.06);
+  }
+  .brand{padding:20px 18px 18px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:11px;}
+  .brand-mark{
+    width:36px;height:36px;flex:0 0 36px;border-radius:10px;
+    background:linear-gradient(150deg, var(--gold-2), #8E6C2C);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:800;color:var(--navy);font-size:15px;letter-spacing:-.02em;
+    box-shadow:0 3px 8px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.3);
+  }
+  .brand-text{min-width:0;}
+  .brand-eyebrow{
+    font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;
+    color:var(--gold-2);font-weight:700;
+  }
+  .brand-title{font-size:14.5px;font-weight:800;line-height:1.3;letter-spacing:-.005em;margin-top:2px;}
+
+  nav.tabs{padding:12px 10px;display:flex;flex-direction:column;gap:2px;flex:1;}
+  .tab-group-label{
+    font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:rgba(255,255,255,.35);font-weight:700;padding:14px 10px 6px;
+  }
+  .tab-btn{
+    display:flex;align-items:center;gap:10px;
+    width:100%;text-align:left;background:transparent;border:none;
+    color:rgba(255,255,255,.78);
+    padding:7px 8px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;
+    transition:background .14s var(--ease), color .14s var(--ease), transform .14s var(--ease);
+    position:relative;
+  }
+  .tab-btn:hover{background:rgba(255,255,255,.07);color:#fff;}
+  .tab-btn.active{
+    background:rgba(255,255,255,.12);
+    color:#fff;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);
+  }
+  .tab-btn.active::before{
+    content:'';position:absolute;left:-10px;top:50%;transform:translateY(-50%);
+    width:3px;height:16px;border-radius:3px;background:var(--gold-2);
+  }
+  .tab-avatar{
+    width:26px;height:26px;flex:0 0 26px;border-radius:7px;
+    background:rgba(255,255,255,.09);
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--font-mono);font-size:10px;font-weight:700;color:rgba(255,255,255,.85);
+    position:relative;
+  }
+  .tab-avatar.overview-mark{background:rgba(255,255,255,.09);}
+  .tab-avatar::after{
+    content:'';position:absolute;right:-2px;bottom:-2px;width:8px;height:8px;
+    border-radius:50%;background:#41536B;border:2px solid var(--navy);
+  }
+  .tab-avatar.st-green::after{background:#34CB80;}
+  .tab-avatar.st-amber::after{background:#EABB4E;}
+  .tab-avatar.st-red::after{background:#EA6B62;}
+  .tab-btn-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+  .sidebar-foot{
+    padding:14px 18px 18px;border-top:1px solid rgba(255,255,255,.1);
+    font-size:10px;color:rgba(255,255,255,.38);line-height:1.55;
+  }
+
+  /* ---------- Main ---------- */
+  #main{flex:1;min-width:0;padding:30px 36px 60px;}
+  .page{display:none;}
+  .page.active{display:block;animation:fadein .2s var(--ease);}
+  @keyframes fadein{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  @media (max-width:760px){
+    #app{flex-direction:column;}
+    #sidebar{
+      width:100%;flex:0 0 auto;height:auto;position:relative;
+      flex-direction:row;flex-wrap:nowrap;overflow-x:auto;align-items:center;
+      box-shadow:0 2px 0 rgba(0,0,0,.06);
+    }
+    .brand{border-bottom:none;border-right:1px solid rgba(255,255,255,.1);flex:0 0 auto;white-space:nowrap;padding:12px 16px;}
+    nav.tabs{flex-direction:row;flex:0 0 auto;padding:8px;gap:4px;}
+    .tab-group-label{display:none;}
+    .tab-btn{white-space:nowrap;padding:7px 10px;}
+    .tab-btn.active::before{left:50%;top:auto;bottom:-8px;transform:translateX(-50%);width:16px;height:3px;}
+    .sidebar-foot{display:none;}
+    #main{padding:20px 16px 40px;}
+  }
+
+
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap;}
+  .page-eyebrow{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--gold);font-weight:800;display:flex;align-items:center;gap:6px;}
+  .page-eyebrow .sep{color:var(--steel-soft);font-weight:400;}
+  .page-title{font-size:25px;font-weight:800;color:var(--navy);letter-spacing:-.015em;margin-top:3px;}
+  .page-actions{display:flex;gap:8px;flex-wrap:wrap;}
+
+  .btn{
+    border:1px solid var(--line);background:#fff;color:var(--ink);
+    padding:8px 14px;border-radius:var(--radius-sm);font-size:12.5px;font-weight:700;
+    display:inline-flex;align-items:center;gap:7px;
+    transition:border-color .14s var(--ease), background .14s var(--ease), box-shadow .14s var(--ease), transform .1s var(--ease);
+    box-shadow:var(--shadow-xs);
+  }
+  .btn:hover{border-color:#C7D0DE;box-shadow:var(--shadow-sm);transform:translateY(-1px);}
+  .btn:active{transform:translateY(0);}
+  .btn-primary{background:linear-gradient(155deg, var(--navy-3), var(--navy));border-color:var(--navy);color:#fff;}
+  .btn-primary:hover{box-shadow:0 6px 16px rgba(11,33,54,.28);}
+  .btn-ghost{border-color:transparent;background:transparent;color:var(--steel);box-shadow:none;}
+  .btn-ghost:hover{color:var(--red);box-shadow:none;transform:none;background:var(--red-bg);}
+  .btn-sm{padding:5px 10px;font-size:11.5px;}
+
+  /* ---------- Overview: company pulse strip ---------- */
+  .pulse{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px;
+  }
+  .pulse-card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;box-shadow:var(--shadow-xs);
+    display:flex;flex-direction:column;gap:2px;
+  }
+  .pulse-top{display:flex;align-items:center;justify-content:space-between;}
+  .pulse-icon{
+    width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;
+    background:var(--gray-bg);color:var(--steel);flex:0 0 26px;
+  }
+  .pulse-icon.i-blue{background:#E7EEF7;color:var(--navy-3);}
+  .pulse-icon.i-red{background:var(--red-bg);color:var(--red);}
+  .pulse-label{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--steel-soft);font-weight:700;}
+  .pulse-value{font-family:var(--font-mono);font-size:27px;font-weight:700;color:var(--navy);margin-top:6px;font-variant-numeric:tabular-nums;}
+  .pulse-value .of{font-size:15px;color:var(--steel-soft);font-weight:600;}
+  .pulse-sub{font-size:11.5px;color:var(--steel);margin-top:2px;}
+
+  /* ---------- Overview: gauge grid ---------- */
+  .gauge-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  @media (max-width:1180px){.gauge-grid{grid-template-columns:repeat(3,1fr);}}
+  @media (max-width:760px){.gauge-grid{grid-template-columns:repeat(2,1fr);} .pulse{grid-template-columns:1fr;}}
+  @media (max-width:420px){.gauge-grid{grid-template-columns:1fr;}}
+
+  .gauge-card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px 14px 15px;text-align:center;cursor:pointer;
+    transition:box-shadow .18s var(--ease), transform .18s var(--ease), border-color .18s var(--ease);
+    box-shadow:var(--shadow-xs);
+  }
+  .gauge-card:hover{box-shadow:var(--shadow-md);transform:translateY(-3px);border-color:#D9DFE9;}
+  .gauge-donut{
+    width:66px;height:66px;border-radius:50%;margin:0 auto 12px;
+    display:flex;align-items:center;justify-content:center;
+    background:conic-gradient(var(--donut-color,var(--green)) calc(var(--pct,0)*1%), var(--line-soft) 0);
+    box-shadow:inset 0 0 0 1px rgba(16,22,40,.03);
+  }
+  .gauge-donut.empty{background:repeating-conic-gradient(var(--line) 0 8deg, transparent 8deg 16deg);}
+  .gauge-inner{
+    width:50px;height:50px;border-radius:50%;background:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--font-mono);font-weight:700;font-size:12.5px;color:var(--navy);
+    box-shadow:var(--shadow-xs);
+  }
+  .gauge-inner.empty{color:var(--steel-soft);box-shadow:none;}
+  .gauge-name{font-size:12.5px;font-weight:800;color:var(--ink);letter-spacing:-.005em;}
+  .gauge-sub{font-size:10.5px;color:var(--steel-soft);margin-top:3px;min-height:14px;}
+  .gauge-sub.warn{color:var(--red);font-weight:700;}
+  .gauge-sub.ok{color:var(--green);font-weight:700;}
+
+  /* ---------- Section header ---------- */
+  .exec{
+    background:linear-gradient(155deg,#FFFFFF,#FBFAF7);
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 18px;margin-bottom:14px;box-shadow:var(--shadow-xs);
+  }
+  .exec-title{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:9px;}
+  .exec-line{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;padding:4px 0;}
+  .exec-line .exec-ico{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex:0 0 22px;}
+  .exec-line.up .exec-ico{background:var(--green-bg);color:var(--green);}
+  .exec-line.down .exec-ico{background:var(--red-bg);color:var(--red);}
+  .exec-line.up{color:var(--green);}
+  .exec-line.down{color:var(--red);}
+  .exec-line .muted{color:var(--steel);font-weight:600;}
+
+  .pills{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
+  .pill{
+    flex:1;min-width:150px;border-radius:var(--radius-sm);padding:11px 14px;
+    font-size:13px;font-weight:800;text-align:center;
+    display:flex;align-items:center;justify-content:center;gap:7px;
+    box-shadow:var(--shadow-xs);
+  }
+  .pill-green{background:var(--green-bg);color:var(--green);}
+  .pill-red{background:var(--red-bg);color:var(--red);}
+  .pill-gray{background:var(--gray-bg);color:var(--steel);}
+
+  /* ---------- KPI card grid ---------- */
+  .kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:26px;}
+  @media (max-width:980px){.kpi-grid{grid-template-columns:repeat(2,1fr);}}
+  @media (max-width:620px){.kpi-grid{grid-template-columns:1fr;}}
+
+  .kpi-card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+    box-shadow:var(--shadow-xs);
+    transition:box-shadow .18s var(--ease), transform .18s var(--ease);
+  }
+  .kpi-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);}
+  .kpi-head{
+    background:linear-gradient(120deg, var(--navy-3), var(--navy-2));
+    color:#fff;font-size:11.5px;font-weight:800;
+    letter-spacing:.03em;padding:10px 12px;text-transform:uppercase;
+    display:flex;align-items:center;gap:8px;
+  }
+  .kpi-head .icon{color:var(--gold-2);}
+  .kpi-body{padding:12px 14px 13px;}
+  .kpi-row{display:flex;justify-content:space-between;align-items:baseline;padding:2px 0;}
+  .kpi-row .lbl{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--steel-soft);font-weight:700;}
+  .kpi-row .val{font-family:var(--font-mono);font-weight:700;color:var(--navy);font-size:19px;font-variant-numeric:tabular-nums;}
+  .kpi-row.sub .val{font-size:12.5px;color:var(--steel);font-weight:600;}
+  .kpi-change{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-top:7px;padding:6px 9px;border-radius:var(--radius-sm);font-family:var(--font-mono);
+    font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;
+  }
+  .kpi-change.Improved{background:var(--green-bg);color:var(--green);}
+  .kpi-change.Declined{background:var(--red-bg);color:var(--red);}
+  .kpi-change.Flat, .kpi-change.nodata{background:var(--gray-bg);color:var(--steel);}
+  .kpi-target{display:flex;align-items:center;gap:8px;margin-top:10px;}
+  .kpi-target .lbl{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--steel-soft);font-weight:700;flex:0 0 56px;}
+  .bar{flex:1;height:7px;border-radius:4px;background:var(--gray-bg);overflow:hidden;}
+  .bar .fill{height:100%;border-radius:4px;transition:width .3s var(--ease);}
+  .fill.tier-green{background:linear-gradient(90deg,#1B7A4A,#289A5F);}
+  .fill.tier-amber{background:linear-gradient(90deg,#966114,#B87E1D);}
+  .fill.tier-red{background:linear-gradient(90deg,#B32A26,#CC3A34);}
+  .tval{font-family:var(--font-mono);font-size:11.5px;font-weight:700;color:var(--steel);flex:0 0 34px;text-align:right;font-variant-numeric:tabular-nums;}
+
+  /* ---------- % change bars ---------- */
+  .chg-panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px 12px;margin-bottom:24px;box-shadow:var(--shadow-xs);}
+  .chg-panel h3{margin:0 0 2px;font-size:14.5px;color:var(--navy);font-weight:800;letter-spacing:-.005em;}
+  .chg-note{font-size:11px;color:var(--steel-soft);margin-bottom:14px;}
+  .chg-row{display:grid;grid-template-columns:130px 1fr 62px;align-items:center;gap:10px;padding:6px 0;}
+  .chg-label{font-size:11.5px;font-weight:700;color:var(--ink);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .chg-track{position:relative;height:14px;background:var(--gray-bg);border-radius:4px;}
+  .chg-zero{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--line);}
+  .chg-bar{position:absolute;top:2px;bottom:2px;border-radius:3px;transition:width .3s var(--ease);}
+  .chg-bar.Improved{background:linear-gradient(90deg,#1B7A4A,#289A5F);}
+  .chg-bar.Declined{background:linear-gradient(90deg,#B32A26,#CC3A34);}
+  .chg-bar.Flat{background:var(--steel-soft);}
+  .chg-value{font-family:var(--font-mono);font-size:11.5px;font-weight:700;text-align:left;font-variant-numeric:tabular-nums;}
+  .chg-value.Improved{color:var(--green);}
+  .chg-value.Declined{color:var(--red);}
+  .chg-value.Flat{color:var(--steel);}
+
+  /* ---------- Upload zone ---------- */
+  .upload-zone{
+    border:2px dashed #C7D1E0;border-radius:var(--radius-lg);background:#FAFBFD;
+    padding:44px 24px;text-align:center;margin-bottom:22px;
+    transition:border-color .18s var(--ease), background .18s var(--ease);
+  }
+  .upload-zone.drag{border-color:var(--gold);background:var(--gold-soft);}
+  .upload-zone-icon{
+    width:56px;height:56px;border-radius:50%;margin:0 auto 16px;
+    background:linear-gradient(155deg,#E7EEF7,#F3F6FA);
+    display:flex;align-items:center;justify-content:center;color:var(--navy-3);
+    box-shadow:inset 0 0 0 1px rgba(16,22,40,.04);
+  }
+  .upload-zone h3{margin:0 0 6px;font-size:16.5px;color:var(--navy);font-weight:800;letter-spacing:-.005em;}
+  .upload-zone p{margin:0 0 18px;font-size:12.5px;color:var(--steel);max-width:440px;margin-left:auto;margin-right:auto;line-height:1.55;}
+  .upload-zone input[type=file]{display:none;}
+  .upload-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+  .error-msg{
+    margin-top:14px;background:var(--red-bg);color:var(--red);border-radius:var(--radius-sm);
+    padding:11px 14px;font-size:12px;font-weight:600;text-align:left;display:none;
+    align-items:flex-start;gap:8px;
+  }
+  .error-msg.show{display:flex;}
+
+  .meta-strip{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:16px;}
+  .meta-text{font-size:11.5px;color:var(--steel);}
+  .meta-text b{color:var(--ink);}
+
+  .footer-note{font-size:10.5px;color:var(--steel-soft);margin-top:12px;line-height:1.6;}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">D</div>
+      <div class="brand-text">
+        <div class="brand-eyebrow">Dekko Legacy Group</div>
+        <div class="brand-title">Section KPI Control Panel</div>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+    <div class="sidebar-foot">
+      Upload each section's weekly workbook to populate its tile and dashboard.
+    </div>
+  </aside>
+  <main id="main">
+    <div id="content"></div>
+  </main>
+</div>
+
+<script>
+/* ============================================================
+   CONFIG
+============================================================ */
+const SECTIONS = [
+  "Metal Button","Plastic Button","Woven Label","Poly","PFL",
+  "NF","OFFSET","RFID"
+];
+
+const DEFAULT_METRICS = [
+  {name:"Produced (Pcs)",     unit:"Pcs",       direction:"Higher is Better", decimals:0},
+  {name:"Wastage",            unit:"%",         direction:"Lower is Better",  decimals:1},
+  {name:"UPLH",               unit:"Units/Hr",  direction:"Higher is Better", decimals:1},
+  {name:"Utilization",        unit:"%",         direction:"Higher is Better", decimals:1},
+  {name:"Down Time",          unit:"Hours",     direction:"Lower is Better",  decimals:1},
+  {name:"OTD",                unit:"%",         direction:"Higher is Better", decimals:1},
+  {name:"Quality",            unit:"%",         direction:"Higher is Better", decimals:1},
+  {name:"Stock (Days Cover)", unit:"Days",      direction:"Higher is Better", decimals:1},
+  {name:"Material Shortage",  unit:"Instances", direction:"Lower is Better",  decimals:0},
+];
+
+function slugify(s){ return s.toLowerCase().replace(/[()]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,''); }
+
+const SECTION_DEFS = SECTIONS.map(name => ({ name, id: slugify(name), key: 'section-data:' + slugify(name) }));
+
+/* ============================================================
+   ICONS (inline SVG, currentColor strokes)
+============================================================ */
+const ICONS = {
+  grid: '<svg class="icon" viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>',
+  layers: '<svg class="icon" viewBox="0 0 20 20"><path d="M10 3l7 4-7 4-7-4 7-4z"/><path d="M3 11l7 4 7-4"/></svg>',
+  alert: '<svg class="icon" viewBox="0 0 20 20"><path d="M10 3.2l7.8 13.6H2.2L10 3.2z"/><path d="M10 8.3v3.6M10 14.2h.01"/></svg>',
+  upload: '<svg class="icon-lg" viewBox="0 0 20 20"><path d="M6 15.5h8a3 3 0 000-6 4.6 4.6 0 00-8.7-1.3A3.5 3.5 0 006 15.5z"/><path d="M10 8v6.2M7.8 10.2L10 8l2.2 2.2"/></svg>',
+  download: '<svg class="icon" viewBox="0 0 20 20"><path d="M4.5 14v2a1 1 0 001 1h9a1 1 0 001-1v-2"/><path d="M10 3v9M6.8 9.2L10 12.4l3.2-3.2"/></svg>',
+  refresh: '<svg class="icon" viewBox="0 0 20 20"><path d="M3.5 8a6.5 6.5 0 0111-3.6M16.5 4v4h-4"/><path d="M16.5 12a6.5 6.5 0 01-11 3.6M3.5 16v-4h4"/></svg>',
+  trash: '<svg class="icon" viewBox="0 0 20 20"><path d="M4 6h12"/><path d="M8.3 6V4.3a1 1 0 011-1h1.4a1 1 0 011 1V6"/><path d="M6 6l.8 10a1 1 0 001 .9h4.4a1 1 0 001-.9L14 6"/></svg>',
+  up: '<svg class="icon" viewBox="0 0 20 20"><path d="M10 15.5V5M5.5 9.3L10 5l4.5 4.3"/></svg>',
+  down: '<svg class="icon" viewBox="0 0 20 20"><path d="M10 4.5V15M14.5 10.7L10 15l-4.5-4.3"/></svg>',
+  sections: '<svg class="icon" viewBox="0 0 20 20"><path d="M3 6a2 2 0 012-2h10a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V6z"/><path d="M3 9h14"/></svg>',
+  box: '<svg class="icon" viewBox="0 0 20 20"><path d="M3 6.2l7-3 7 3-7 3-7-3z"/><path d="M3 6.2v7.6l7 3 7-3V6.2"/><path d="M10 9.2v7.6"/></svg>',
+  droplet: '<svg class="icon" viewBox="0 0 20 20"><path d="M10 3.3s5 6.1 5 9.3a5 5 0 01-10 0c0-3.2 5-9.3 5-9.3z"/></svg>',
+  gauge: '<svg class="icon" viewBox="0 0 20 20"><circle cx="10" cy="11" r="6.5"/><path d="M10 11l2.6-2.6"/><path d="M6.3 11a3.7 3.7 0 017.4 0"/></svg>',
+  bars: '<svg class="icon" viewBox="0 0 20 20"><path d="M4.5 16V9.5M10 16V4M15.5 16v-6"/></svg>',
+  clock: '<svg class="icon" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.8"/><path d="M10 6.3V10l2.6 1.8"/></svg>',
+  check: '<svg class="icon" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.8"/><path d="M6.8 10.2l2.1 2.1 4-4"/></svg>',
+  shield: '<svg class="icon" viewBox="0 0 20 20"><path d="M10 3l6 2.1v4.8c0 4-2.7 6.3-6 7.1-3.3-.8-6-3.1-6-7.1V5.1L10 3z"/></svg>',
+  archive: '<svg class="icon" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="3.6" rx="1"/><path d="M4.2 7.6V15a1 1 0 001 1h9.6a1 1 0 001-1V7.6"/><path d="M8.2 11.2h3.6"/></svg>',
+};
+
+function metricIcon(name){
+  const n = name.toLowerCase();
+  if(n.includes('produc')) return ICONS.box;
+  if(n.includes('waste')) return ICONS.droplet;
+  if(n.includes('uplh')) return ICONS.gauge;
+  if(n.includes('util')) return ICONS.bars;
+  if(n.includes('down time')) return ICONS.clock;
+  if(n.includes('otd')) return ICONS.check;
+  if(n.includes('quality')) return ICONS.shield;
+  if(n.includes('stock')) return ICONS.archive;
+  if(n.includes('shortage')) return ICONS.alert;
+  return ICONS.gauge;
+}
+function initials(name){
+  const words = name.replace(/[()]/g,'').split(/\s+/).filter(Boolean);
+  if(words.length===1) return words[0].slice(0,2).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
+
+/* ============================================================
+   FIREBASE CONFIG
+   Paste your Firebase project's config values below to make
+   uploaded data shared across everyone who opens this page.
+============================================================ */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCtTDme0hcTGupVnCRlaNGg_A-O2DnHq2w",
+  authDomain: "dashboard-2c3e0.firebaseapp.com",
+  projectId: "dashboard-2c3e0",
+  storageBucket: "dashboard-2c3e0.firebasestorage.app",
+  messagingSenderId: "1036296105734",
+  appId: "1:1036296105734:web:a9acbad3b7ad472e9fb887"
+};
+
+/* ============================================================
+   STATE
+============================================================ */
+let sectionsData = {};   // id -> parsed data object | null
+let currentTab = 'overview';
+const memoryStore = {};  // last-resort fallback
+
+// cloudState: 'unconfigured' | 'connected' | 'error'
+let cloudState = 'unconfigured';
+let cloudErrorMsg = null;
+let db = null;
+
+function isFirebaseConfigured(){
+  return FIREBASE_CONFIG.apiKey && !String(FIREBASE_CONFIG.apiKey).startsWith('PASTE_');
+}
+
+function initFirebase(){
+  if(!isFirebaseConfigured()) { cloudState = 'unconfigured'; return; }
+  if(typeof firebase === 'undefined'){
+    cloudState = 'error'; cloudErrorMsg = 'Firebase library did not load (check your internet connection).';
+    return;
+  }
+  try{
+    firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.firestore();
+    cloudState = 'connected';
+  }catch(e){
+    cloudState = 'error'; cloudErrorMsg = e.message || 'Could not connect to Firebase.';
+  }
+}
+
+/* ============================================================
+   STORAGE HELPERS
+   Priority: Firestore (shared, cross-device, when configured) ->
+   window.storage (Claude artifact sessions) -> localStorage
+   (this device only) -> memory.
+============================================================ */
+const LS_PREFIX = 'dal-section-kpi:';
+const cloudReady = () => cloudState === 'connected';
+
+async function cloudGet(id){
+  const doc = await db.collection('sections').doc(id).get();
+  return (doc.exists && doc.data().payload) ? doc.data().payload : null;
+}
+async function cloudSet(id, obj){
+  await db.collection('sections').doc(id).set({payload: obj, updatedAt: Date.now()});
+}
+async function cloudDelete(id){
+  await db.collection('sections').doc(id).delete();
+}
+async function cloudGetAll(){
+  const snap = await db.collection('sections').get();
+  const out = {};
+  snap.forEach(doc=>{
+    const data = doc.data();
+    if(data && data.payload) out[doc.id] = data.payload;
+  });
+  return out;
+}
+
+async function storageGet(sec){
+  if(cloudReady()){
+    try{ return await cloudGet(sec.id); }catch(e){ console.error(e); return sectionsData[sec.id] || null; }
+  }
+  if(window.storage){
+    try{
+      const r = await window.storage.get(sec.key);
+      return r ? JSON.parse(r.value) : null;
+    }catch(e){ return null; }
+  }
+  try{
+    const raw = localStorage.getItem(LS_PREFIX + sec.key);
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){ /* localStorage unavailable */ }
+  return memoryStore[sec.key] || null;
+}
+async function storageSet(sec, obj){
+  if(cloudReady()){
+    try{ await cloudSet(sec.id, obj); return; }
+    catch(e){ console.error(e); throw new Error('Could not save to shared storage — check your internet connection and try again.'); }
+  }
+  if(window.storage){
+    try{ await window.storage.set(sec.key, JSON.stringify(obj)); return; }catch(e){ /* fall through */ }
+  }
+  try{
+    localStorage.setItem(LS_PREFIX + sec.key, JSON.stringify(obj));
+    return;
+  }catch(e){ /* fall through */ }
+  memoryStore[sec.key] = obj;
+}
+async function storageDelete(sec){
+  if(cloudReady()){
+    try{ await cloudDelete(sec.id); return; }
+    catch(e){ console.error(e); throw new Error('Could not delete from shared storage — check your internet connection and try again.'); }
+  }
+  if(window.storage){
+    try{ await window.storage.delete(sec.key); return; }catch(e){ /* fall through */ }
+  }
+  try{
+    localStorage.removeItem(LS_PREFIX + sec.key);
+    return;
+  }catch(e){ /* fall through */ }
+  delete memoryStore[sec.key];
+}
+
+async function loadAllSections(){
+  if(cloudReady()){
+    try{
+      const all = await cloudGetAll();
+      SECTION_DEFS.forEach(sec=>{
+        if(all[sec.id]) sectionsData[sec.id] = all[sec.id];
+        else delete sectionsData[sec.id];
+      });
+      return;
+    }catch(e){ console.error(e); return; }
+  }
+  for(const sec of SECTION_DEFS){
+    const d = await storageGet(sec);
+    if(d) sectionsData[sec.id] = d;
+  }
+}
+
+/* ============================================================
+   PARSING
+============================================================ */
+function toNum(v){
+  if(v===null || v===undefined || v==='') return null;
+  if(typeof v === 'number') return isNaN(v) ? null : v;
+  const str = String(v).trim();
+  if(str==='') return null;
+  const hasPct = str.includes('%');
+  const cleaned = str.replace(/[,%\s]/g,'');
+  const n = parseFloat(cleaned);
+  if(isNaN(n)) return null;
+  return hasPct ? n/100 : n;
+}
+
+function findNextValue(row, i){
+  // Only look 1-2 cells ahead (handles a merged label cell producing one null),
+  // and skip anything that looks like another label rather than a real value.
+  for(let j=i+1; j<=Math.min(i+2, row.length-1); j++){
+    const v = row[j];
+    if(v===null || v===undefined || v==='') continue;
+    if(typeof v==='string' && /ending\s*:?$/i.test(v.trim())) continue;
+    return v;
+  }
+  return null;
+}
+
+function formatDateVal(v){
+  if(v===null || v===undefined) return null;
+  if(v instanceof Date && !isNaN(v)) {
+    return v.toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric'});
+  }
+  return String(v);
+}
+
+async function parseWorkbook(file){
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, {type:'array', cellDates:true});
+
+  let sheetName = wb.SheetNames.find(n => /weekly.?data/i.test(n))
+               || wb.SheetNames.find(n => /data/i.test(n))
+               || wb.SheetNames[0];
+  const ws = wb.Sheets[sheetName];
+  const rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
+
+  let weekLast=null, weekCurrent=null;
+  for(const row of rows){
+    for(let i=0;i<row.length;i++){
+      const cell = row[i];
+      if(typeof cell === 'string'){
+        if(/last week ending/i.test(cell)) weekLast = findNextValue(row,i);
+        else if(/current week ending/i.test(cell)) weekCurrent = findNextValue(row,i);
+      }
+    }
+  }
+
+  let headerRowIdx=-1, colMap={};
+  for(let r=0;r<rows.length;r++){
+    const row = rows[r] || [];
+    const idx = row.findIndex(c => typeof c==='string' && c.trim().toLowerCase()==='metric');
+    if(idx>-1){
+      headerRowIdx=r;
+      row.forEach((c,ci)=>{
+        if(typeof c !== 'string') return;
+        const t = c.trim().toLowerCase();
+        if(t==='metric') colMap.metric=ci;
+        else if(t==='unit') colMap.unit=ci;
+        else if(t.includes('direction')) colMap.direction=ci;
+        else if(t==='last week') colMap.last=ci;
+        else if(t==='current week') colMap.current=ci;
+        else if(t==='target') colMap.target=ci;
+      });
+      break;
+    }
+  }
+  if(headerRowIdx===-1){
+    throw new Error('Could not find a "Metric" header row in this file. Please use the provided template and keep the header row intact.');
+  }
+  if(colMap.last===undefined || colMap.current===undefined){
+    throw new Error('Could not find "Last Week" and "Current Week" columns. Please use the provided template.');
+  }
+
+  const metrics=[];
+  for(let r=headerRowIdx+1; r<rows.length; r++){
+    const row = rows[r] || [];
+    const nameRaw = row[colMap.metric];
+    if(nameRaw===null || nameRaw===undefined || String(nameRaw).trim()==='') break;
+    const name = String(nameRaw).trim();
+    const def = DEFAULT_METRICS.find(d => d.name.toLowerCase()===name.toLowerCase());
+    const unit = (colMap.unit!==undefined && row[colMap.unit]) ? String(row[colMap.unit]).trim() : (def ? def.unit : '');
+    let direction = (colMap.direction!==undefined && row[colMap.direction]) ? String(row[colMap.direction]).trim() : (def ? def.direction : 'Higher is Better');
+    direction = /lower/i.test(direction) ? 'Lower is Better' : 'Higher is Better';
+    const last = toNum(row[colMap.last]);
+    const current = toNum(row[colMap.current]);
+    const target = colMap.target!==undefined ? toNum(row[colMap.target]) : null;
+    const decimals = def ? def.decimals : (unit==='%' ? 1 : 0);
+    metrics.push({name, unit, direction, last, current, target, decimals});
+  }
+  if(metrics.length===0){
+    throw new Error('No metric rows were found beneath the header. Please use the provided template.');
+  }
+
+  return {
+    uploadedAt: new Date().toISOString(),
+    fileName: file.name,
+    weekLast: formatDateVal(weekLast),
+    weekCurrent: formatDateVal(weekCurrent),
+    metrics
+  };
+}
+
+/* ============================================================
+   DERIVED METRIC CALCULATIONS
+============================================================ */
+function deriveMetric(m){
+  const higher = m.direction === 'Higher is Better';
+  const hasLC = m.last!==null && m.current!==null;
+  let status = 'nodata', change=null, pct=null;
+  if(hasLC){
+    if(m.current===m.last) status='Flat';
+    else status = (higher ? m.current>m.last : m.current<m.last) ? 'Improved' : 'Declined';
+    change = m.current-m.last;
+    pct = m.last!==0 ? (m.current-m.last)/Math.abs(m.last) : null;
+  }
+  let targetRatio=null;
+  if(m.target!==null && m.target!==0 && m.current!==null){
+    targetRatio = higher ? m.current/m.target : m.target/m.current;
+  }
+  return Object.assign({}, m, {status, change, pct, targetRatio});
+}
+
+function deriveSection(data){
+  if(!data) return null;
+  const metrics = data.metrics.map(deriveMetric);
+  const withData = metrics.filter(m=>m.status!=='nodata');
+  const improved = withData.filter(m=>m.status==='Improved');
+  const declined = withData.filter(m=>m.status==='Declined');
+  const flat = withData.filter(m=>m.status==='Flat');
+  let best=null, worst=null;
+  improved.forEach(m=>{ if(m.pct!==null && (best===null || Math.abs(m.pct)>Math.abs(best.pct))) best=m; });
+  declined.forEach(m=>{ if(m.pct!==null && (worst===null || Math.abs(m.pct)>Math.abs(worst.pct))) worst=m; });
+  return {
+    metrics, withData, improved, declined, flat,
+    best, worst,
+    total: metrics.length,
+    weekLast: data.weekLast, weekCurrent: data.weekCurrent,
+    uploadedAt: data.uploadedAt, fileName: data.fileName
+  };
+}
+
+/* ============================================================
+   FORMATTERS
+============================================================ */
+function fmtVal(v, unit, decimals){
+  if(v===null || v===undefined) return '—';
+  if(unit==='%') return (v*100).toFixed(decimals!==undefined?decimals:1) + '%';
+  return v.toLocaleString('en-US', {minimumFractionDigits:decimals||0, maximumFractionDigits:decimals||0});
+}
+function fmtChange(v, unit, decimals){
+  if(v===null || v===undefined) return '—';
+  const sign = v>0 ? '+' : (v<0 ? '' : '±');
+  if(unit==='%') return sign + (v*100).toFixed(decimals!==undefined?decimals:1) + '%';
+  return sign + v.toLocaleString('en-US', {minimumFractionDigits:decimals||0, maximumFractionDigits:decimals||0});
+}
+function fmtPct(v){
+  if(v===null || v===undefined) return '—';
+  const sign = v>0 ? '+' : (v<0 ? '' : '±');
+  return sign + (v*100).toFixed(1) + '%';
+}
+function arrowFor(status){
+  if(status==='Improved') return '▲';
+  if(status==='Declined') return '▼';
+  if(status==='Flat') return '▬';
+  return '·';
+}
+function tierFor(ratio){
+  if(ratio===null || ratio===undefined) return 'amber';
+  if(ratio>=1) return 'green';
+  if(ratio>=0.9) return 'amber';
+  return 'red';
+}
+function timeAgo(iso){
+  if(!iso) return '';
+  const d = new Date(iso);
+  const diffMs = Date.now()-d.getTime();
+  const mins = Math.round(diffMs/60000);
+  if(mins<1) return 'just now';
+  if(mins<60) return mins + ' min ago';
+  const hrs = Math.round(mins/60);
+  if(hrs<24) return hrs + ' hr' + (hrs>1?'s':'') + ' ago';
+  const days = Math.round(hrs/24);
+  return days + ' day' + (days>1?'s':'') + ' ago';
+}
+
+/* ============================================================
+   RENDER: SIDEBAR
+============================================================ */
+function statusTier(sec){
+  const d = sectionsData[sec.id];
+  if(!d) return null;
+  const s = deriveSection(d);
+  if(s.declined.length===0) return 'green';
+  if(s.declined.length <= s.improved.length) return 'amber';
+  return 'red';
+}
+
+function renderSidebar(){
+  const tabsEl = document.getElementById('tabs');
+  let html = '';
+  html += `<div class="tab-group-label">Company</div>`;
+  html += tabBtn('overview', 'Overview', null, ICONS.grid);
+  html += `<div class="tab-group-label">Sections</div>`;
+  SECTION_DEFS.forEach(sec => { html += tabBtn(sec.id, sec.name, statusTier(sec), null); });
+  tabsEl.innerHTML = html;
+  tabsEl.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+}
+function tabBtn(id, label, tier, iconSvg){
+  const active = currentTab===id ? 'active' : '';
+  let avatar;
+  if(iconSvg){
+    avatar = `<span class="tab-avatar overview-mark">${iconSvg}</span>`;
+  }else{
+    const cls = tier ? 'st-' + tier : '';
+    avatar = `<span class="tab-avatar ${cls}">${initials(label)}</span>`;
+  }
+  return `<button class="tab-btn ${active}" data-tab="${id}">${avatar}<span class="tab-btn-name">${label}</span></button>`;
+}
+
+/* ============================================================
+   RENDER: OVERVIEW
+============================================================ */
+function renderOverview(){
+  const withData = SECTION_DEFS.filter(sec => sectionsData[sec.id]);
+  let totalImproved=0, totalDeclined=0, totalFlat=0, totalWithData=0;
+  withData.forEach(sec=>{
+    const s = deriveSection(sectionsData[sec.id]);
+    totalImproved += s.improved.length;
+    totalDeclined += s.declined.length;
+    totalFlat += s.flat.length;
+    totalWithData += s.withData.length;
+  });
+
+  let gauges = '';
+  SECTION_DEFS.forEach(sec=>{
+    const data = sectionsData[sec.id];
+    if(!data){
+      gauges += `
+        <div class="gauge-card" data-tab="${sec.id}">
+          <div class="gauge-donut empty"><div class="gauge-inner empty">—</div></div>
+          <div class="gauge-name">${sec.name}</div>
+          <div class="gauge-sub">No data uploaded</div>
+        </div>`;
+      return;
+    }
+    const s = deriveSection(data);
+    const pct = s.withData.length ? Math.round((s.improved.length / s.withData.length) * 100) : 0;
+    const color = s.declined.length===0 ? 'var(--green)' : (s.declined.length<=s.improved.length ? 'var(--amber)' : 'var(--red)');
+    const subCls = s.declined.length>0 ? 'warn' : 'ok';
+    const subText = s.declined.length>0
+      ? s.declined.length + ' declined'
+      : (s.improved.length + ' improved');
+    gauges += `
+      <div class="gauge-card" data-tab="${sec.id}">
+        <div class="gauge-donut" style="--pct:${pct};--donut-color:${color}"><div class="gauge-inner">${s.improved.length}/${s.withData.length}</div></div>
+        <div class="gauge-name">${sec.name}</div>
+        <div class="gauge-sub ${subCls}">${subText}</div>
+      </div>`;
+  });
+
+  const html = `
+    <div class="page-head">
+      <div>
+        <div class="page-eyebrow">Dekko Legacy Group</div>
+        <div class="page-title">Company Overview</div>
+      </div>
+      <div class="page-actions">
+        ${cloudReady() ? `<button class="btn btn-sm" id="refreshBtn">${ICONS.refresh} Refresh</button>` : ''}
+      </div>
+    </div>
+    <div class="pulse">
+      <div class="pulse-card">
+        <div class="pulse-top">
+          <div class="pulse-label">Sections Reporting</div>
+          <div class="pulse-icon i-blue">${ICONS.layers}</div>
+        </div>
+        <div class="pulse-value">${withData.length}<span class="of"> / ${SECTION_DEFS.length}</span></div>
+        <div class="pulse-sub">Sections with data uploaded this week</div>
+      </div>
+      <div class="pulse-card">
+        <div class="pulse-top">
+          <div class="pulse-label">KPIs Improved Company-wide</div>
+          <div class="pulse-icon" style="background:var(--green-bg);color:var(--green)">${ICONS.up}</div>
+        </div>
+        <div class="pulse-value">${totalImproved}<span class="of"> / ${totalWithData || 0}</span></div>
+        <div class="pulse-sub">${totalDeclined} declined · ${totalFlat} flat</div>
+      </div>
+      <div class="pulse-card">
+        <div class="pulse-top">
+          <div class="pulse-label">Sections Needing Attention</div>
+          <div class="pulse-icon i-red">${ICONS.alert}</div>
+        </div>
+        <div class="pulse-value" style="color:var(--red)">${withData.filter(sec=>{const s=deriveSection(sectionsData[sec.id]); return s.declined.length>s.improved.length;}).length}</div>
+        <div class="pulse-sub">More declines than improvements this week</div>
+      </div>
+    </div>
+    <div class="gauge-grid">${gauges}</div>
+    <div class="footer-note">Click any section tile to view its detailed KPI dashboard, upload this week's file, or download the input template.</div>
+  `;
+  document.getElementById('content').innerHTML = html;
+  document.querySelectorAll('.gauge-card').forEach(card=>{
+    card.addEventListener('click', ()=> switchTab(card.dataset.tab));
+  });
+  const refreshBtn = document.getElementById('refreshBtn');
+  if(refreshBtn) refreshBtn.addEventListener('click', ()=> switchTab('overview'));
+}
+
+/* ============================================================
+   RENDER: SECTION PAGE
+============================================================ */
+function renderSectionPage(sec){
+  const data = sectionsData[sec.id];
+  const contentEl = document.getElementById('content');
+
+  if(!data){
+    contentEl.innerHTML = `
+      <div class="page-head">
+        <div>
+          <div class="page-eyebrow">Sections <span class="sep">/</span> ${sec.name}</div>
+          <div class="page-title">${sec.name}</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn" id="dlTemplate">${ICONS.download} Download Input Template</button>
+        </div>
+      </div>
+      <div class="upload-zone" id="dropzone">
+        <div class="upload-zone-icon">${ICONS.upload}</div>
+        <h3>No data uploaded yet</h3>
+        <p>Download the template below, fill in this week's actuals for ${sec.name}, then upload it here. Files exported from the "Weekly Data" tab of the section workbook work directly.</p>
+        <div class="upload-actions">
+          <button class="btn btn-primary" id="chooseFile">${ICONS.upload.replace('icon-lg','icon')} Choose File to Upload</button>
+          <button class="btn" id="dlTemplate2">${ICONS.download} Download Template</button>
+        </div>
+        <input type="file" id="fileInput" accept=".xlsx,.xls" />
+        <div class="error-msg" id="errorMsg"></div>
+      </div>
+    `;
+    wireUpload(sec);
+    return;
+  }
+
+  const s = deriveSection(data);
+  const scorecard = `
+    <div class="pills">
+      <div class="pill pill-green">${ICONS.check} ${s.improved.length} of ${s.total} Improved</div>
+      <div class="pill pill-red">${ICONS.alert} ${s.declined.length} of ${s.total} Declined</div>
+      <div class="pill pill-gray">${s.flat.length} of ${s.total} Flat</div>
+    </div>`;
+
+  const exec = `
+    <div class="exec">
+      <div class="exec-title">Executive Summary</div>
+      ${s.best ? `<div class="exec-line up"><span class="exec-ico">${ICONS.up}</span>Best mover: <span class="muted">${s.best.name} ${fmtPct(s.best.pct)}</span></div>` : `<div class="exec-line"><span class="muted">No KPI improved this week</span></div>`}
+      ${s.worst ? `<div class="exec-line down"><span class="exec-ico">${ICONS.down}</span>Needs attention: <span class="muted">${s.worst.name} ${fmtPct(s.worst.pct)}</span></div>` : `<div class="exec-line"><span class="muted">No KPI declined this week</span></div>`}
+    </div>`;
+
+  let cards = '';
+  s.metrics.forEach(m=>{
+    const tier = tierFor(m.targetRatio);
+    const barWidth = m.targetRatio!==null ? Math.min(100, m.targetRatio*100) : 0;
+    cards += `
+      <div class="kpi-card">
+        <div class="kpi-head">${metricIcon(m.name)}${m.name}</div>
+        <div class="kpi-body">
+          <div class="kpi-row"><span class="lbl">Current Week</span><span class="val">${fmtVal(m.current, m.unit, m.decimals)}</span></div>
+          <div class="kpi-row sub"><span class="lbl">Last week</span><span class="val">${fmtVal(m.last, m.unit, m.decimals)}</span></div>
+          <div class="kpi-change ${m.status}"><span>${arrowFor(m.status)} ${fmtChange(m.change, m.unit, m.decimals)}</span><span>${fmtPct(m.pct)}</span></div>
+          <div class="kpi-target">
+            <span class="lbl">vs Target</span>
+            <div class="bar"><div class="fill tier-${tier}" style="width:${barWidth}%"></div></div>
+            <span class="tval">${m.targetRatio!==null ? Math.round(m.targetRatio*100)+'%' : '—'}</span>
+          </div>
+        </div>
+      </div>`;
+  });
+
+  const maxAbsPct = Math.max(0.01, ...s.withData.map(m=>Math.abs(m.pct||0)));
+  let chgRows = '';
+  s.withData.forEach(m=>{
+    const half = Math.min(50, (Math.abs(m.pct||0)/maxAbsPct)*50);
+    const style = (m.pct||0)>=0 ? `left:50%;width:${half}%;` : `right:50%;width:${half}%;`;
+    chgRows += `
+      <div class="chg-row">
+        <div class="chg-label">${m.name}</div>
+        <div class="chg-track"><div class="chg-zero"></div><div class="chg-bar ${m.status}" style="${style}"></div></div>
+        <div class="chg-value ${m.status}">${fmtPct(m.pct)}</div>
+      </div>`;
+  });
+
+  contentEl.innerHTML = `
+    <div class="page-head">
+      <div>
+        <div class="page-eyebrow">Sections <span class="sep">/</span> ${sec.name}</div>
+        <div class="page-title">${sec.name}</div>
+      </div>
+      <div class="page-actions">
+        ${cloudReady() ? `<button class="btn btn-sm" id="refreshBtn">${ICONS.refresh} Refresh</button>` : ''}
+        <button class="btn" id="dlTemplate">${ICONS.download} Download Template</button>
+        <button class="btn" id="chooseFile">${ICONS.refresh} Replace File</button>
+        <button class="btn btn-ghost" id="clearData">${ICONS.trash} Clear Data</button>
+      </div>
+    </div>
+    <div class="meta-strip">
+      <div class="meta-text">${s.weekCurrent ? `Current week ending <b>${s.weekCurrent}</b>` : ''} ${s.weekLast ? ` vs. last week ending <b>${s.weekLast}</b>` : ''}</div>
+      <div class="meta-text">Source file: <b>${data.fileName || '—'}</b> · Uploaded ${timeAgo(data.uploadedAt)}</div>
+    </div>
+    ${exec}
+    ${scorecard}
+    <div class="kpi-grid">${cards}</div>
+    <div class="chg-panel">
+      <h3>Week-over-Week % Change</h3>
+      <div class="chg-note">Positive bars indicate favorable movement toward the metric's goal; negative bars indicate unfavorable movement.</div>
+      ${chgRows}
+    </div>
+    <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none" />
+    <div class="error-msg" id="errorMsg"></div>
+  `;
+  wireUpload(sec);
+
+  const refreshBtn = document.getElementById('refreshBtn');
+  if(refreshBtn) refreshBtn.addEventListener('click', ()=> switchTab(sec.id));
+
+  document.getElementById('clearData').addEventListener('click', async ()=>{
+    if(confirm(`Clear uploaded data for ${sec.name}? This cannot be undone for everyone with access to this dashboard.`)){
+      try{
+        await storageDelete(sec);
+        delete sectionsData[sec.id];
+        renderSidebar();
+        renderSectionPage(sec);
+      }catch(e){
+        alert(e.message || 'Could not clear data. Please try again.');
+      }
+    }
+  });
+}
+
+function wireUpload(sec){
+  const fileInput = document.getElementById('fileInput');
+  const chooseBtn = document.getElementById('chooseFile');
+  const dlBtn = document.getElementById('dlTemplate');
+  const dlBtn2 = document.getElementById('dlTemplate2');
+  const dropzone = document.getElementById('dropzone');
+  const errorEl = document.getElementById('errorMsg');
+
+  if(chooseBtn) chooseBtn.addEventListener('click', ()=> fileInput.click());
+  if(dlBtn) dlBtn.addEventListener('click', ()=> downloadTemplate(sec));
+  if(dlBtn2) dlBtn2.addEventListener('click', ()=> downloadTemplate(sec));
+
+  fileInput.addEventListener('change', (e)=> handleFile(sec, e.target.files[0], errorEl));
+
+  if(dropzone){
+    ['dragenter','dragover'].forEach(evt=>{
+      dropzone.addEventListener(evt, (e)=>{ e.preventDefault(); dropzone.classList.add('drag'); });
+    });
+    ['dragleave','drop'].forEach(evt=>{
+      dropzone.addEventListener(evt, (e)=>{ e.preventDefault(); dropzone.classList.remove('drag'); });
+    });
+    dropzone.addEventListener('drop', (e)=>{
+      const file = e.dataTransfer.files[0];
+      if(file) handleFile(sec, file, errorEl);
+    });
+  }
+}
+
+async function handleFile(sec, file, errorEl){
+  if(!file) return;
+  if(errorEl){ errorEl.classList.remove('show'); errorEl.innerHTML=''; }
+  try{
+    const parsed = await parseWorkbook(file);
+    sectionsData[sec.id] = parsed;
+    await storageSet(sec, parsed);
+    renderSidebar();
+    renderSectionPage(sec);
+  }catch(err){
+    if(errorEl){
+      errorEl.innerHTML = `${ICONS.alert}<span>${err.message || 'Could not read this file. Please check the format and try again.'}</span>`;
+      errorEl.classList.add('show');
+    }
+  }
+}
+
+/* ============================================================
+   TEMPLATE DOWNLOAD
+============================================================ */
+function downloadTemplate(sec){
+  const rows = [];
+  rows.push([`${sec.name} — Weekly Production KPI Input`]);
+  rows.push([]);
+  rows.push(['Last Week Ending:', null]);
+  rows.push(['Current Week Ending:', null]);
+  rows.push([]);
+  rows.push(['Metric','Unit','Direction (Goal)','Last Week','Current Week','Target']);
+  DEFAULT_METRICS.forEach(m=>{
+    rows.push([m.name, m.unit, m.direction, null, null, null]);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:22},{wch:12},{wch:18},{wch:12},{wch:14},{wch:10}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Weekly Data');
+  XLSX.writeFile(wb, `${sec.name.replace(/[^A-Za-z0-9]+/g,'_')}_Weekly_Data_Template.xlsx`);
+}
+
+/* ============================================================
+   TAB SWITCHING
+============================================================ */
+function renderLoading(){
+  document.getElementById('content').innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:center;min-height:300px;color:var(--steel-soft);font-size:12.5px;font-weight:600;">
+      Loading latest data…
+    </div>`;
+}
+
+async function switchTab(id){
+  currentTab = id;
+  renderSidebar();
+  if(cloudReady()) renderLoading();
+  window.scrollTo({top:0, behavior:'instant'});
+
+  if(id==='overview'){
+    if(cloudReady()) await loadAllSections();
+    renderSidebar();
+    renderOverview();
+  }else{
+    const sec = SECTION_DEFS.find(s=>s.id===id);
+    if(sec){
+      if(cloudReady()){
+        const fresh = await storageGet(sec);
+        if(fresh) sectionsData[sec.id] = fresh; else delete sectionsData[sec.id];
+        renderSidebar();
+      }
+      renderSectionPage(sec);
+    }
+  }
+}
+
+/* ============================================================
+   INIT
+============================================================ */
+async function init(){
+  initFirebase();
+  renderLoading();
+  await loadAllSections();
+  renderSidebar();
+  renderOverview();
+}
+init();
+</script>
+</body>
+</html>
